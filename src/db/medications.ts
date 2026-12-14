@@ -35,15 +35,15 @@ function rowToMedication(row: MedicationRow): Medication {
   };
 }
 
-export function getAllMedications(): Medication[] {
-  const stmt = db.prepare('SELECT * FROM medications ORDER BY writtenDate DESC');
-  const rows = stmt.all() as MedicationRow[];
+export function getAllMedications(patientIds: string[]): Medication[] {
+  const stmt = db.prepare('SELECT * FROM medications WHERE patientId IN (SELECT value FROM json_each(?)) ORDER BY writtenDate DESC');
+  const rows = stmt.all(JSON.stringify(patientIds)) as MedicationRow[];
   return rows.map(rowToMedication);
 }
 
-export function getMedicationById(id: string): Medication | null {
-  const stmt = db.prepare('SELECT * FROM medications WHERE id = ?');
-  const row = stmt.get(id) as MedicationRow | undefined;
+export function getMedicationById(id: string, patientIds: string[]): Medication | null {
+  const stmt = db.prepare('SELECT * FROM medications WHERE id = ? AND patientId IN (SELECT value FROM json_each(?))');
+  const row = stmt.get(id, JSON.stringify(patientIds)) as MedicationRow | undefined;
   return row ? rowToMedication(row) : null;
 }
 
@@ -67,38 +67,4 @@ export function insertMedication(medication: Medication): void {
     medication.patientId,
     medication.writtenDate
   );
-}
-
-export function updateMedication(id: string, medication: Partial<Medication>): void {
-  const existing = getMedicationById(id);
-  if (!existing) return;
-
-  const updated = { ...existing, ...medication };
-  const stmt = db.prepare(`
-    UPDATE medications
-    SET prescriber = ?, drug = ?, dosingInstructions = ?, quantity = ?, quantityUnit = ?,
-        daysSupply = ?, startDate = ?, endDate = ?, diagnoses = ?, status = ?, patientId = ?, writtenDate = ?
-    WHERE id = ?
-  `);
-  stmt.run(
-    JSON.stringify(updated.prescriber),
-    JSON.stringify(updated.drug),
-    updated.dosingInstructions,
-    updated.quantity,
-    updated.quantityUnit,
-    updated.daysSupply,
-    updated.startDate,
-    updated.endDate ?? null,
-    JSON.stringify(updated.diagnoses),
-    updated.status,
-    updated.patientId,
-    updated.writtenDate,
-    id
-  );
-}
-
-export function deleteMedication(id: string): boolean {
-  const stmt = db.prepare('DELETE FROM medications WHERE id = ?');
-  const result = stmt.run(id);
-  return result.changes > 0;
 }

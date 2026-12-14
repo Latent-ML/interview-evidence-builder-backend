@@ -1,16 +1,16 @@
 import { v4 as uuidv4 } from 'uuid';
-import { EvidenceDoc, CreateEvidenceDocRequest, UpdateEvidenceDocRequest } from '../types';
+import { EvidenceDoc, CreateEvidenceDocRequest, UpdateEvidenceDocRequest, Principal } from '../types';
 import * as evidenceDocsDb from '../db/evidence-docs';
 
-export function getAll(): EvidenceDoc[] {
-  return evidenceDocsDb.getAllEvidenceDocs();
+export function getAll(principal: Principal): EvidenceDoc[] {
+  return evidenceDocsDb.getAllEvidenceDocs(principal.patientIds);
 }
 
-export function getById(id: string): EvidenceDoc | null {
-  return evidenceDocsDb.getEvidenceDocById(id);
+export function getById(principal: Principal, id: string): EvidenceDoc | null {
+  return evidenceDocsDb.getEvidenceDocById(id, principal.patientIds);
 }
 
-export function create(request: CreateEvidenceDocRequest): EvidenceDoc {
+export function create(principal: Principal, request: CreateEvidenceDocRequest): EvidenceDoc {
   const now = new Date().toISOString();
   const doc: EvidenceDoc = {
     id: uuidv4(),
@@ -20,7 +20,7 @@ export function create(request: CreateEvidenceDocRequest): EvidenceDoc {
     patientId: request.patientId,
     createdAt: now,
     updatedAt: now,
-    createdBy: request.createdBy,
+    createdBy: principal.userId,
     status: request.status || 'draft',
   };
   
@@ -28,8 +28,8 @@ export function create(request: CreateEvidenceDocRequest): EvidenceDoc {
   return doc;
 }
 
-export function update(id: string, request: UpdateEvidenceDocRequest): EvidenceDoc | null {
-  return evidenceDocsDb.updateEvidenceDoc(id, {
+export function update(principal: Principal, id: string, request: UpdateEvidenceDocRequest): EvidenceDoc | null {
+  return evidenceDocsDb.updateEvidenceDoc(id, principal.patientIds, {
     title: request.title,
     description: request.description,
     sections: request.sections,
@@ -37,7 +37,6 @@ export function update(id: string, request: UpdateEvidenceDocRequest): EvidenceD
   });
 }
 
-export function remove(id: string): EvidenceDoc | null {
-  return evidenceDocsDb.deleteEvidenceDoc(id);
+export function remove(principal: Principal, id: string): EvidenceDoc | null {
+  return evidenceDocsDb.deleteEvidenceDoc(id, principal.patientIds);
 }
-

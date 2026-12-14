@@ -1,33 +1,11 @@
-import express, { Request, Response } from 'express';
-import cors from 'cors';
 import { initializeDatabase } from './db';
-import {
-  notesRouter,
-  labsRouter,
-  medicationsRouter,
-  evidenceDocsRouter,
-} from './controllers';
+import { createApp } from './app';
 
-const app = express();
 const PORT = process.env.PORT || 3210;
 
-// Initialize database
 initializeDatabase();
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Health check
-app.get('/health', (_req: Request, res: Response) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
-
-// Mount routers
-app.use('/notes', notesRouter);
-app.use('/labs', labsRouter);
-app.use('/medications', medicationsRouter);
-app.use('/evidence-docs', evidenceDocsRouter);
+const app = createApp();
 
 // Start server
 app.listen(PORT, () => {

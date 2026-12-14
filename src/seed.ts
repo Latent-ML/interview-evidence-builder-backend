@@ -1,4 +1,5 @@
-import { initializeDatabase, db } from './db';
+import { randomBytes } from 'crypto';
+import { initializeDatabase, db, grantPatientAccess, insertApiToken } from './db';
 import { insertNote } from './db/notes';
 import { insertLab } from './db/labs';
 import { insertMedication } from './db/medications';
@@ -387,6 +388,8 @@ async function seed() {
   db.exec('DELETE FROM medications');
   db.exec('DELETE FROM labs');
   db.exec('DELETE FROM notes');
+  db.exec('DELETE FROM api_tokens');
+  db.exec('DELETE FROM patient_access');
 
   // Insert notes
   console.log(`📝 Inserting ${notes.length} notes...`);
@@ -412,6 +415,10 @@ async function seed() {
     insertEvidenceDoc(doc);
   }
 
+  grantPatientAccess('user-001', 'patient-001');
+  const token = process.env.SEED_API_TOKEN || randomBytes(32).toString('base64url');
+  insertApiToken(token, 'user-001');
+
   console.log('\n✅ Database seeded successfully!');
   console.log(`
 Summary:
@@ -420,6 +427,8 @@ Summary:
   - Medications: ${medications.length}
   - Evidence Docs: ${evidenceDocs.length}
   `);
+  console.log(`API token: ${token}`);
+  console.log(`Example: curl http://localhost:3210/notes -H "Authorization: Bearer ${token}"`);
 
   db.close();
 }

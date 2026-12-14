@@ -27,15 +27,15 @@ function rowToLab(row: LabRow): Lab {
   };
 }
 
-export function getAllLabs(): Lab[] {
-  const stmt = db.prepare('SELECT * FROM labs ORDER BY date DESC');
-  const rows = stmt.all() as LabRow[];
+export function getAllLabs(patientIds: string[]): Lab[] {
+  const stmt = db.prepare('SELECT * FROM labs WHERE patientId IN (SELECT value FROM json_each(?)) ORDER BY date DESC');
+  const rows = stmt.all(JSON.stringify(patientIds)) as LabRow[];
   return rows.map(rowToLab);
 }
 
-export function getLabById(id: string): Lab | null {
-  const stmt = db.prepare('SELECT * FROM labs WHERE id = ?');
-  const row = stmt.get(id) as LabRow | undefined;
+export function getLabById(id: string, patientIds: string[]): Lab | null {
+  const stmt = db.prepare('SELECT * FROM labs WHERE id = ? AND patientId IN (SELECT value FROM json_each(?))');
+  const row = stmt.get(id, JSON.stringify(patientIds)) as LabRow | undefined;
   return row ? rowToLab(row) : null;
 }
 
@@ -56,33 +56,3 @@ export function insertLab(lab: Lab): void {
     lab.patientId
   );
 }
-
-export function updateLab(id: string, lab: Partial<Lab>): void {
-  const existing = getLabById(id);
-  if (!existing) return;
-
-  const updated = { ...existing, ...lab };
-  const stmt = db.prepare(`
-    UPDATE labs 
-    SET type = ?, code = ?, value = ?, unit = ?, referenceRange = ?, date = ?, status = ?, patientId = ?
-    WHERE id = ?
-  `);
-  stmt.run(
-    updated.type,
-    updated.code ?? null,
-    String(updated.value),
-    updated.unit,
-    updated.referenceRange ? JSON.stringify(updated.referenceRange) : null,
-    updated.date,
-    updated.status,
-    updated.patientId,
-    id
-  );
-}
-
-export function deleteLab(id: string): boolean {
-  const stmt = db.prepare('DELETE FROM labs WHERE id = ?');
-  const result = stmt.run(id);
-  return result.changes > 0;
-}
-

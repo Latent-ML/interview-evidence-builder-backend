@@ -1,28 +1,11 @@
 import { Lab } from '../types';
 import * as labsDb from '../db/labs';
+import { Principal } from '../types';
 
-export function getAll(): Lab[] {
-  return labsDb.getAllLabs();
+export function getAll(principal: Principal): Lab[] {
+  return labsDb.getAllLabs(principal.patientIds);
 }
 
-export function getById(id: string): Lab | null {
-  return labsDb.getLabById(id);
+export function getById(principal: Principal, id: string): Lab | null {
+  return labsDb.getLabById(id, principal.patientIds);
 }
-
-export function create(lab: Lab): Lab {
-  labsDb.insertLab(lab);
-  return lab;
-}
-
-export function update(id: string, updates: Partial<Lab>): Lab | null {
-  const existing = labsDb.getLabById(id);
-  if (!existing) return null;
-  
-  labsDb.updateLab(id, updates);
-  return labsDb.getLabById(id);
-}
-
-export function remove(id: string): boolean {
-  return labsDb.deleteLab(id);
-}
-

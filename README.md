@@ -19,6 +19,12 @@ The server will start at **http://localhost:3210**
 
 Data is persisted in SQLite at `evidence-builder.db` in the project root. If you need to reset the data, just run `npm run seed` again.
 
+## Authentication and patient access
+
+All routes except `/health` require `Authorization: Bearer <token>`. `npm run seed` prints a token for its `user-001` sample account; set `SEED_API_TOKEN` before seeding to use a known token. Responses are scoped to the caller's assigned patients, and evidence documents can only be changed within that scope. `createdBy` is taken from the token, not the request body.
+
+Missing or invalid tokens return `401`; creating a document for an unassigned patient returns `403`; records outside the caller's patient access return `404`.
+
 ## Data Overview
 
 The API serves three categories of data:
@@ -59,31 +65,34 @@ Evidence documents are what the user builds — an ordered list of sections that
 ### Get all notes
 
 ```bash
-curl http://localhost:3210/notes
+curl http://localhost:3210/notes \
+  -H "Authorization: Bearer <token>"
 ```
 
 ### Get all labs
 
 ```bash
-curl http://localhost:3210/labs
+curl http://localhost:3210/labs \
+  -H "Authorization: Bearer <token>"
 ```
 
 ### Get all medications
 
 ```bash
-curl http://localhost:3210/medications
+curl http://localhost:3210/medications \
+  -H "Authorization: Bearer <token>"
 ```
 
 ### Create an evidence document
 
 ```bash
 curl -X POST http://localhost:3210/evidence-docs \
+  -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
     "title": "My Evidence Document",
     "description": "A summary document",
     "patientId": "patient-001",
-    "createdBy": "user-001",
     "sections": [
       { "type": "header", "level": 1, "text": "Document Title" },
       { "type": "paragraph", "text": "Introduction paragraph with **markdown** support." },
@@ -99,9 +108,14 @@ curl -X POST http://localhost:3210/evidence-docs \
 
 ```bash
 curl -X PUT http://localhost:3210/evidence-docs/doc-1 \
+  -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
     "title": "Updated Title",
+    "description": "Updated summary",
+    "sections": [
+      { "type": "paragraph", "text": "Updated evidence summary." }
+    ],
     "status": "final"
   }'
 ```
@@ -109,7 +123,8 @@ curl -X PUT http://localhost:3210/evidence-docs/doc-1 \
 ### Delete an evidence document
 
 ```bash
-curl -X DELETE http://localhost:3210/evidence-docs/doc-1
+curl -X DELETE http://localhost:3210/evidence-docs/doc-1 \
+  -H "Authorization: Bearer <token>"
 ```
 
 ## Data Schemas
@@ -179,6 +194,7 @@ curl -X DELETE http://localhost:3210/evidence-docs/doc-1
 npm run dev    # Development with hot reload
 npm run seed   # Seed database with sample data
 npm run build  # Build for production
+npm test       # Run API tests
 npm start      # Run production build
 ```
 

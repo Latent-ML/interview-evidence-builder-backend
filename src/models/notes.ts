@@ -1,28 +1,11 @@
 import { Note } from '../types';
 import * as notesDb from '../db/notes';
+import { Principal } from '../types';
 
-export function getAll(): Note[] {
-  return notesDb.getAllNotes();
+export function getAll(principal: Principal): Note[] {
+  return notesDb.getAllNotes(principal.patientIds);
 }
 
-export function getById(id: string): Note | null {
-  return notesDb.getNoteById(id);
+export function getById(principal: Principal, id: string): Note | null {
+  return notesDb.getNoteById(id, principal.patientIds);
 }
-
-export function create(note: Note): Note {
-  notesDb.insertNote(note);
-  return note;
-}
-
-export function update(id: string, updates: Partial<Note>): Note | null {
-  const existing = notesDb.getNoteById(id);
-  if (!existing) return null;
-  
-  notesDb.updateNote(id, updates);
-  return notesDb.getNoteById(id);
-}
-
-export function remove(id: string): boolean {
-  return notesDb.deleteNote(id);
-}
-

@@ -27,15 +27,15 @@ function rowToEvidenceDoc(row: EvidenceDocRow): EvidenceDoc {
   };
 }
 
-export function getAllEvidenceDocs(): EvidenceDoc[] {
-  const stmt = db.prepare('SELECT * FROM evidence_docs ORDER BY updatedAt DESC');
-  const rows = stmt.all() as EvidenceDocRow[];
+export function getAllEvidenceDocs(patientIds: string[]): EvidenceDoc[] {
+  const stmt = db.prepare('SELECT * FROM evidence_docs WHERE patientId IN (SELECT value FROM json_each(?)) ORDER BY updatedAt DESC');
+  const rows = stmt.all(JSON.stringify(patientIds)) as EvidenceDocRow[];
   return rows.map(rowToEvidenceDoc);
 }
 
-export function getEvidenceDocById(id: string): EvidenceDoc | null {
-  const stmt = db.prepare('SELECT * FROM evidence_docs WHERE id = ?');
-  const row = stmt.get(id) as EvidenceDocRow | undefined;
+export function getEvidenceDocById(id: string, patientIds: string[]): EvidenceDoc | null {
+  const stmt = db.prepare('SELECT * FROM evidence_docs WHERE id = ? AND patientId IN (SELECT value FROM json_each(?))');
+  const row = stmt.get(id, JSON.stringify(patientIds)) as EvidenceDocRow | undefined;
   return row ? rowToEvidenceDoc(row) : null;
 }
 
@@ -57,8 +57,8 @@ export function insertEvidenceDoc(doc: EvidenceDoc): void {
   );
 }
 
-export function updateEvidenceDoc(id: string, updates: Partial<EvidenceDoc>): EvidenceDoc | null {
-  const existing = getEvidenceDocById(id);
+export function updateEvidenceDoc(id: string, patientIds: string[], updates: Partial<EvidenceDoc>): EvidenceDoc | null {
+  const existing = getEvidenceDocById(id, patientIds);
   if (!existing) return null;
 
   const updated: EvidenceDoc = {
@@ -70,26 +70,26 @@ export function updateEvidenceDoc(id: string, updates: Partial<EvidenceDoc>): Ev
   const stmt = db.prepare(`
     UPDATE evidence_docs 
     SET title = ?, description = ?, sections = ?, status = ?, updatedAt = ?
-    WHERE id = ?
+    WHERE id = ? AND patientId IN (SELECT value FROM json_each(?))
   `);
-  stmt.run(
+  const result = stmt.run(
     updated.title,
     updated.description ?? null,
     JSON.stringify(updated.sections),
     updated.status,
     updated.updatedAt,
-    id
+    id,
+    JSON.stringify(patientIds)
   );
 
-  return updated;
+  return result.changes > 0 ? updated : null;
 }
 
-export function deleteEvidenceDoc(id: string): EvidenceDoc | null {
-  const existing = getEvidenceDocById(id);
+export function deleteEvidenceDoc(id: string, patientIds: string[]): EvidenceDoc | null {
+  const existing = getEvidenceDocById(id, patientIds);
   if (!existing) return null;
 
-  const stmt = db.prepare('DELETE FROM evidence_docs WHERE id = ?');
-  stmt.run(id);
-  return existing;
+  const stmt = db.prepare('DELETE FROM evidence_docs WHERE id = ? AND patientId IN (SELECT value FROM json_each(?))');
+  const result = stmt.run(id, JSON.stringify(patientIds));
+  return result.changes > 0 ? existing : null;
 }
-

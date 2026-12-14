@@ -73,7 +73,6 @@ export interface CreateEvidenceDocRequest {
   description?: string;
   sections: EvidenceSection[];
   patientId: string;
-  createdBy: string;
   status?: 'draft' | 'final' | 'archived';
 }
 
@@ -83,4 +82,3 @@ export interface UpdateEvidenceDocRequest {
   sections?: EvidenceSection[];
   status?: 'draft' | 'final' | 'archived';
 }
-

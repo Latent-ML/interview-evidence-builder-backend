@@ -1,7 +1,7 @@
 import Database, { Database as DatabaseType } from 'better-sqlite3';
 import path from 'path';
 
-const DB_PATH = path.join(process.cwd(), 'evidence-builder.db');
+const DB_PATH = process.env.DATABASE_PATH || path.join(process.cwd(), 'evidence-builder.db');
 
 export const db: DatabaseType = new Database(DB_PATH);
 
@@ -73,10 +73,25 @@ export function initializeDatabase() {
     )
   `);
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS api_tokens (
+      tokenHash TEXT PRIMARY KEY,
+      userId TEXT NOT NULL,
+      createdAt TEXT NOT NULL
+    )
+  `);
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS patient_access (
+      userId TEXT NOT NULL,
+      patientId TEXT NOT NULL,
+      PRIMARY KEY (userId, patientId)
+    )
+  `);
+
   console.log('📦 Database initialized');
 }
 
 export function closeDatabase() {
   db.close();
 }
-
